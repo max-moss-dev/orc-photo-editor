@@ -1,0 +1,301 @@
+{
+  "details" : "Layered photo editor: brushes, selections, crop, shapes, text, adjustments and filters.",
+  "entry" : "index.html",
+  "icon" : "paintbrush.pointed",
+  "id" : "photo-editor",
+  "kind" : "runtimeWeb",
+  "name" : "Photo Editor",
+  "permissions" : [],
+  "projectPath" : "",
+  "schemaVersion" : 1,
+  "shortcuts" : [
+    {
+      "group" : "File",
+      "keys" : "⌘+O",
+      "title" : "Open image"
+    },
+    {
+      "group" : "File",
+      "keys" : "⌘+N",
+      "title" : "New image"
+    },
+    {
+      "group" : "File",
+      "keys" : "⌘+⇧+E",
+      "title" : "Export as"
+    },
+    {
+      "group" : "File",
+      "keys" : "⌘+S",
+      "title" : "Quick export PNG"
+    },
+    {
+      "group" : "Edit",
+      "keys" : "⌘+Z",
+      "title" : "Undo"
+    },
+    {
+      "group" : "Edit",
+      "keys" : "⌘+⇧+Z",
+      "title" : "Redo"
+    },
+    {
+      "group" : "Edit",
+      "keys" : "⌥+⌫",
+      "title" : "Fill with foreground"
+    },
+    {
+      "group" : "Edit",
+      "keys" : "⌫",
+      "title" : "Clear selection area"
+    },
+    {
+      "group" : "Select",
+      "keys" : "⌘+A",
+      "title" : "Select all"
+    },
+    {
+      "group" : "Select",
+      "keys" : "⌘+D",
+      "title" : "Deselect"
+    },
+    {
+      "group" : "Layer",
+      "keys" : "⌘+⇧+N",
+      "title" : "New layer"
+    },
+    {
+      "group" : "Layer",
+      "keys" : "⌘+J",
+      "title" : "Duplicate layer"
+    },
+    {
+      "group" : "Layer",
+      "keys" : "⌘+E",
+      "title" : "Merge down"
+    },
+    {
+      "group" : "Layer",
+      "keys" : "⌘+] / ⌘+[",
+      "title" : "Bring forward / send backward"
+    },
+    {
+      "group" : "Tools",
+      "keys" : "V M C I",
+      "title" : "Move, marquee, crop, eyedropper"
+    },
+    {
+      "group" : "Tools",
+      "keys" : "B E G J",
+      "title" : "Brush, eraser, bucket, gradient"
+    },
+    {
+      "group" : "Tools",
+      "keys" : "U T H Z",
+      "title" : "Shape, type, hand, zoom"
+    },
+    {
+      "group" : "Tools",
+      "keys" : "Space",
+      "title" : "Pan while held"
+    },
+    {
+      "group" : "Tools",
+      "keys" : "[ / ]",
+      "title" : "Brush size"
+    },
+    {
+      "group" : "Tools",
+      "keys" : "X / D",
+      "title" : "Swap / reset colours"
+    },
+    {
+      "group" : "View",
+      "keys" : "⌘+= / ⌘+-",
+      "title" : "Zoom in / out"
+    },
+    {
+      "group" : "View",
+      "keys" : "⌘+0 / ⌘+1",
+      "title" : "Fit / actual size"
+    }
+  ],
+  "skills" : [
+    {
+      "description" : "How the Photo Editor's document, layers and tools work, for editing images from chat",
+      "instructions" : "Coordinates are image pixels from the top left. Call getDocument first: layers come top first with ids; most tools act on the active layer (or layerId) and only inside the selection when there is one, so clear it with select {} when it is in the way. Every edit is one undo step (undo/redo). Shapes and text get their own layers; adjust works on one layer, so flatten or pick the right layer first. Check results with getPixel or orc_screenshot. To open a file the user uses File > Open or drops it on the window; the chat cannot read files from disk. exportImage shows the user a Save panel. Code: js/core (doc, history, ops, filters, tools, view, io), js/commands.js (menus and shortcuts), js/components (Preact UI), js/tools-api.js (these tools). Pixel edits are copy-on-write: call PE.history.push(label) and then PE.writable(layer) before drawing, never draw on an old layer.canvas, or undo breaks. New filters go in PE.filters with title, params and run(imageData, params); they show up in the Filter menu by themselves.",
+      "name" : "photo-editor-guide"
+    }
+  ],
+  "targets" : [
+    "mac"
+  ],
+  "tests" : [
+    {
+      "id" : "ui_present",
+      "kind" : "dom",
+      "script" : "assert($('.menubar'), 'Menu bar missing'); assert($$('.toolbar .tool').length >= 12, 'Tools missing'); assert($('.layers-panel') && $('.adjust-panel'), 'Panels missing'); assert($('.stage'), 'Canvas missing');",
+      "title" : "Menus, tools and panels are on screen"
+    },
+    {
+      "id" : "filters_pure",
+      "kind" : "dom",
+      "script" : "const img = new ImageData(new Uint8ClampedArray([10,20,30,255, 200,100,50,255]), 2, 1); PE.filters.invert.run(img, {}); assert(img.data[0] === 245 && img.data[5] === 155, 'invert wrong: ' + Array.from(img.data)); PE.filters.blur.run(img, {radius: 2}); assert(img.data.length === 8 && img.data[3] === 255, 'blur changed size or alpha');",
+      "title" : "Invert and blur work on pixels"
+    },
+    {
+      "id" : "flood_fill",
+      "kind" : "dom",
+      "script" : "const d = new Uint8ClampedArray(3*3*4); for (let i = 0; i < 9; i++) d[i*4+3] = 255; for (const i of [1,4,7]) { d[i*4] = 255; } const img = new ImageData(d, 3, 3); const n = PE.fillImageData(img, 0, 0, {r:0,g:0,b:255}, 1, 10, true); assert(n === 3, 'filled ' + n + ' pixels, expected the 3 left of the wall'); assert(img.data[2] === 255 && img.data[8*4+2] === 0, 'fill crossed the wall');",
+      "title" : "Paint bucket stops at edges"
+    },
+    {
+      "id" : "undo_restores_pixels",
+      "kind" : "dom",
+      "script" : "const saved = {doc: PE.doc, u: PE.history.undoStack, r: PE.history.redoStack}; try { PE.doc = {name: 't', width: 4, height: 4, layers: [], activeId: null, selection: null}; PE.history.undoStack = []; PE.history.redoStack = []; const l = PE.createLayer('a'); PE.doc.layers.push(l); PE.doc.activeId = l.id; PE.ops.fillSelection('#ff0000'); assert(PE.colorAt(1,1).r === 255, 'fill did not paint'); PE.history.undo(); assert(PE.colorAt(1,1).a === 0, 'undo kept the fill'); PE.history.redo(); assert(PE.colorAt(1,1).r === 255, 'redo lost the fill'); } finally { PE.doc = saved.doc; PE.history.undoStack = saved.u; PE.history.redoStack = saved.r; PE.changed('test'); }",
+      "title" : "Undo restores pixels after a fill"
+    }
+  ],
+  "tools" : [
+    {
+      "description" : "Size, layers (top first, with ids), active layer, selection, colours and recent undo steps of the open image.",
+      "name" : "getDocument",
+      "parameters" : "{}"
+    },
+    {
+      "description" : "Creates a new blank image.",
+      "name" : "newDocument",
+      "parameters" : "{width, height, background?: '#rrggbb' or 'transparent', name?}"
+    },
+    {
+      "description" : "Adds an empty layer above the active one and selects it.",
+      "name" : "addLayer",
+      "parameters" : "{name?, fill?: '#rrggbb'}"
+    },
+    {
+      "description" : "Changes a layer.",
+      "name" : "updateLayer",
+      "parameters" : "{id, name?, visible?, opacity? (0-1), blend? (source-over, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, hard-light, soft-light, difference, exclusion, hue, saturation, color, luminosity), x?, y?, active?}"
+    },
+    {
+      "description" : "Deletes a layer.",
+      "name" : "deleteLayer",
+      "parameters" : "{id}"
+    },
+    {
+      "description" : "Duplicates a layer.",
+      "name" : "duplicateLayer",
+      "parameters" : "{id}"
+    },
+    {
+      "description" : "Moves a layer one step up or down the stack.",
+      "name" : "moveLayer",
+      "parameters" : "{id, direction: 'up'|'down'}"
+    },
+    {
+      "description" : "Merges a layer into the one below.",
+      "name" : "mergeDown",
+      "parameters" : "{id}"
+    },
+    {
+      "description" : "Flattens all layers into one.",
+      "name" : "flatten",
+      "parameters" : "{}"
+    },
+    {
+      "description" : "Sets the rectangular selection in image pixels, or clears it when called without width.",
+      "name" : "select",
+      "parameters" : "{x, y, width, height}"
+    },
+    {
+      "description" : "Fills the selection (or the whole layer) of a layer with a colour.",
+      "name" : "fill",
+      "parameters" : "{color?, layerId?}"
+    },
+    {
+      "description" : "Erases the selection (or the whole layer) of a layer.",
+      "name" : "clear",
+      "parameters" : "{layerId?}"
+    },
+    {
+      "description" : "Applies an adjustment or filter to a layer, inside the selection if any.",
+      "name" : "adjust",
+      "parameters" : "{kind: brightnessContrast{brightness,contrast -100..100} | hueSaturation{hue -180..180, saturation, lightness -100..100} | exposure{exposure -30..30, gamma 20..300} | colorBalance{red,green,blue -100..100} | blackWhite | sepia{amount 0..100} | invert | threshold{level} | posterize{levels} | blur{radius 1..60} | sharpen{amount 0..300} | noise{amount}, params?, layerId?}"
+    },
+    {
+      "description" : "Draws a shape on a new layer.",
+      "name" : "drawShape",
+      "parameters" : "{shape: 'rect'|'ellipse'|'line', x, y, width, height (rect, ellipse) or x1, y1, x2, y2 (line), color?, mode?: 'fill'|'stroke', strokeWidth?, name?}"
+    },
+    {
+      "description" : "Paints a brush stroke through points on a layer.",
+      "name" : "paint",
+      "parameters" : "{points: [[x, y], ...], color?, size?, hardness? (0-100), opacity? (0-100), erase?, layerId?}"
+    },
+    {
+      "description" : "Paint bucket at a point.",
+      "name" : "floodFill",
+      "parameters" : "{x, y, color?, layerId?}"
+    },
+    {
+      "description" : "Linear gradient across a layer (inside the selection).",
+      "name" : "gradient",
+      "parameters" : "{x1, y1, x2, y2, from?, to?, layerId?}"
+    },
+    {
+      "description" : "Adds text on a new layer; (x, y) is its top left.",
+      "name" : "addText",
+      "parameters" : "{text, x, y, size?, color?, font?, weight?}"
+    },
+    {
+      "description" : "Crops the image.",
+      "name" : "crop",
+      "parameters" : "{x, y, width, height}"
+    },
+    {
+      "description" : "Scales the image (or only the canvas with canvasOnly). Give width or height to keep proportions.",
+      "name" : "resizeImage",
+      "parameters" : "{width?, height?, canvasOnly?}"
+    },
+    {
+      "description" : "Rotates or flips the whole image.",
+      "name" : "transform",
+      "parameters" : "{op: 'rotateCW'|'rotateCCW'|'rotate180'|'flipH'|'flipV'}"
+    },
+    {
+      "description" : "Colour of the composite image at a pixel.",
+      "name" : "getPixel",
+      "parameters" : "{x, y}"
+    },
+    {
+      "description" : "Sets the foreground and background colours.",
+      "name" : "setColors",
+      "parameters" : "{foreground?, background?}"
+    },
+    {
+      "description" : "Selects a tool for the user.",
+      "name" : "setTool",
+      "parameters" : "{tool: move|marquee|crop|eyedropper|brush|eraser|fill|gradient|shape|text|hand|zoom}"
+    },
+    {
+      "description" : "Undoes steps.",
+      "name" : "undo",
+      "parameters" : "{steps?}"
+    },
+    {
+      "description" : "Redoes steps.",
+      "name" : "redo",
+      "parameters" : "{steps?}"
+    },
+    {
+      "description" : "Exports the image; the user picks where in a Save panel.",
+      "name" : "exportImage",
+      "parameters" : "{format?: 'png'|'jpeg'|'webp', quality? (1-100)}"
+    },
+    {
+      "description" : "A small JPEG data URL of the image, to check a result.",
+      "name" : "preview",
+      "parameters" : "{size? (max side, up to 512)}"
+    }
+  ]
+}
