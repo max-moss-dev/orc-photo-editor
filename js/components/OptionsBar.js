@@ -64,7 +64,7 @@
           <button type="button" class="small" onClick=${PE.cancelCrop}>Cancel (Esc)</button>` : html`<span class="hint">Drag over the image to choose the area to keep</span>`;
         break;
       case 'marquee':
-        options = html`<span class="hint">${PE.doc && PE.doc.selection ? `${PE.doc.selection.w} × ${PE.doc.selection.h} px at ${PE.doc.selection.x}, ${PE.doc.selection.y} · ⌘D deselects` : 'Drag to select; painting, fills and filters stay inside the selection'}</span>`;
+        options = html`<span class="hint">${PE.doc && PE.doc.selection ? `${PE.doc.selection.w} × ${PE.doc.selection.h} px at ${PE.doc.selection.x}, ${PE.doc.selection.y} · ⌘D deselects${PE.aiAvailable() ? ' · ⇧⌘G generative fill' : ''}` : 'Drag to select; painting, fills, filters and generative fill work inside the selection'}</span>`;
         break;
       case 'move':
         options = html`<span class="hint">Drag to move the selected layer; arrow keys nudge it (Shift: 10 px)</span>`;

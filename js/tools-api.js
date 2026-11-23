@@ -19,6 +19,22 @@
 
   const handlers = {
     getDocument: () => summary(),
+    generativeFill: async (a) => {
+      need();
+      const rect = a.width ? { x: a.x, y: a.y, w: a.width, h: a.height } : null;
+      const layer = await PE.generativeFill(a.prompt || '', rect);
+      return { layerId: layer.id, ...summary() };
+    },
+    generateImage: async (a) => { const layer = await PE.generateImage(a.prompt, { transparent: !!a.transparent }); return { layerId: layer.id, ...summary() }; },
+    openImage: async (a) => {
+      const src = a.src || a.url || a.dataURL;
+      if (!src) throw new Error('Pass src: a data: or https: URL, or "file://<path>" from the chat.');
+      const blob = await fetch(src).then((r) => { if (!r.ok) throw new Error('Could not load the image (' + r.status + ').'); return r.blob(); });
+      const file = new File([blob], (a.name || 'Image') + '.' + ((blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg')), { type: blob.type || 'image/png' });
+      if (a.asLayer && PE.doc) await PE.placeFiles([file]); else await PE.openFiles([file]);
+      if (a.name && PE.doc && !a.asLayer) PE.doc.name = String(a.name);
+      return summary();
+    },
     newDocument: (a) => { PE.newDocument({ width: a.width, height: a.height, background: a.background, name: a.name }); return summary(); },
     addLayer: (a) => { need(); const l = PE.ops.addLayer(a.name, { fill: a.fill }); return { id: l.id }; },
     updateLayer: (a) => { need(); const l = PE.ops.updateLayer(a.id, a); if (a.active) PE.ops.setActive(l.id); return summary(); },

@@ -1,11 +1,13 @@
 {
-  "details" : "Layered photo editor: brushes, selections, crop, shapes, text, adjustments and filters.",
+  "details" : "Layered photo editor: brushes, selections, crop, shapes, text, adjustments, filters and generative fill.",
   "entry" : "index.html",
   "icon" : "paintbrush.pointed",
   "id" : "photo-editor",
   "kind" : "runtimeWeb",
   "name" : "Photo Editor",
-  "permissions" : [],
+  "permissions" : [
+    "imageGeneration"
+  ],
   "projectPath" : "",
   "schemaVersion" : 1,
   "shortcuts" : [
@@ -123,7 +125,7 @@
   "skills" : [
     {
       "description" : "How the Photo Editor's document, layers and tools work, for editing images from chat",
-      "instructions" : "Coordinates are image pixels from the top left. Call getDocument first: layers come top first with ids; most tools act on the active layer (or layerId) and only inside the selection when there is one, so clear it with select {} when it is in the way. Every edit is one undo step (undo/redo). Shapes and text get their own layers; adjust works on one layer, so flatten or pick the right layer first. Check results with getPixel or orc_screenshot. To open a file the user uses File > Open or drops it on the window; the chat cannot read files from disk. exportImage shows the user a Save panel. Code: js/core (doc, history, ops, filters, tools, view, io), js/commands.js (menus and shortcuts), js/components (Preact UI), js/tools-api.js (these tools). Pixel edits are copy-on-write: call PE.history.push(label) and then PE.writable(layer) before drawing, never draw on an old layer.canvas, or undo breaks. New filters go in PE.filters with title, params and run(imageData, params); they show up in the Filter menu by themselves.",
+      "instructions" : "Coordinates are image pixels from the top left. Call getDocument first: layers come top first with ids; most tools act on the active layer (or layerId) and only inside the selection when there is one, so clear it with select {} when it is in the way. Every edit is one undo step (undo/redo). Shapes and text get their own layers; adjust works on one layer, so flatten or pick the right layer first. Check results with getPixel or orc_screenshot. To bring in an image from the chat (an attachment or one you generated), call openImage with src \"file://<its absolute path>\" (asLayer: true adds it to the open image). The user can also use File > Open or drop files on the window. exportImage shows the user a Save panel. Code: js/core (doc, history, ops, filters, tools, view, io), js/commands.js (menus and shortcuts), js/components (Preact UI), js/tools-api.js (these tools). Pixel edits are copy-on-write: call PE.history.push(label) and then PE.writable(layer) before drawing, never draw on an old layer.canvas, or undo breaks. New filters go in PE.filters with title, params and run(imageData, params); they show up in the Filter menu by themselves. Generative features: generativeFill fills or removes things in an area on a new layer; generateImage adds a generated picture as a layer (transparent: true gives a cut-out object, good for building a scene in separate layers: background first, then each object on its own layer, then move them with updateLayer x/y). In the UI the user selects an area and uses the bar at the bottom (⇧⌘G).",
       "name" : "photo-editor-guide"
     }
   ],
@@ -161,6 +163,21 @@
       "description" : "Size, layers (top first, with ids), active layer, selection, colours and recent undo steps of the open image.",
       "name" : "getDocument",
       "parameters" : "{}"
+    },
+    {
+      "description" : "Opens an image as a new document, or adds it as a layer to the open one. To use an image from the chat (attachment or one you generated), pass src \"file://<absolute path>\"; Orc turns it into a data URL.",
+      "name" : "openImage",
+      "parameters" : "{src: 'file:///path.png' | data: URL | https: URL, asLayer?: true, name?}"
+    },
+    {
+      "description" : "Generative fill: AI fills an area (the selection, or x/y/width/height) with what the prompt describes, or with the surroundings when the prompt is empty (removes objects). Result goes on a new layer masked to the area. Takes 20-90 s.",
+      "name" : "generativeFill",
+      "parameters" : "{prompt?, x?, y?, width?, height?}"
+    },
+    {
+      "description" : "Generates a new image from a prompt onto a new layer covering the canvas (transparent: true for an object without background, centred). Opens a new 1536x1024 document when none is open. Takes 20-90 s.",
+      "name" : "generateImage",
+      "parameters" : "{prompt, transparent?}"
     },
     {
       "description" : "Creates a new blank image.",

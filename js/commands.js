@@ -28,6 +28,9 @@
       { id: 'fill', title: 'Fill with Foreground', keys: 'alt+backspace', run: () => PE.ops.fillSelection(PE.state.fg), when: needsDoc },
       { id: 'fillBg', title: 'Fill with Background', keys: 'mod+backspace', run: () => PE.ops.fillSelection(PE.state.bg, 'Fill'), when: needsDoc },
       { id: 'clear', title: 'Clear', keys: 'backspace', run: () => PE.ops.clearSelection(), when: needsDoc },
+      '-',
+      { id: 'generativeFill', title: 'Generative Fill…', keys: 'mod+shift+g', run: () => PE.focusGenerative && PE.focusGenerative(), when: () => needsSelection() && PE.aiAvailable() && !PE.ai.busy },
+      { id: 'generateImage', title: 'Generate Image…', keys: null, run: () => { PE.genOpen = true; PE.changed('gen'); setTimeout(() => PE.focusGenerative && PE.focusGenerative(), 30); }, when: () => PE.aiAvailable() && !PE.ai.busy },
     ]],
     ['Image', [
       { id: 'imageSize', title: 'Image Size…', keys: 'mod+alt+i', run: () => PE.openDialog('imageSize'), when: needsDoc },

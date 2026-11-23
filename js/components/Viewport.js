@@ -47,6 +47,7 @@
         <div class="welcome-actions">
           <button type="button" class="primary" onClick=${() => PE.chooseFiles('open')}>Open Image…</button>
           <button type="button" onClick=${() => PE.openDialog('new')}>New Image…</button>
+          ${PE.aiAvailable() ? html`<button type="button" onClick=${() => { PE.genOpen = true; PE.newDocument({ width: 1536, height: 1024 }); setTimeout(() => PE.focusGenerative && PE.focusGenerative(), 30); }}>✦ Generate…</button>` : null}
         </div>
         <p class="hint">⌘O open · ⌘N new · ⌘V pastes an image from the clipboard</p>
       </div>`;
@@ -95,6 +96,7 @@
           onPointerLeave=${() => { if (!PE.tool.dragging()) PE.tool.leave(); }}
           onDblClick=${() => { if (PE.state.tool === 'crop') PE.run(PE.applyCrop); if (PE.state.tool === 'hand') PE.view.fit(); if (PE.state.tool === 'zoom') PE.view.actualSize(); }}></canvas>
         <${TextBox}/>
+        <${PE.GenerativeBar}/>
         ${PE.doc ? null : html`<${Welcome}/>`}
         ${dropping ? html`<div class="drop-hint">${PE.doc ? 'Drop to add as layers' : 'Drop to open'}</div>` : null}
       </section>`;
