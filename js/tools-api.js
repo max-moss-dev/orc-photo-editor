@@ -35,6 +35,9 @@
       if (a.name && PE.doc && !a.asLayer) PE.doc.name = String(a.name);
       return summary();
     },
+    saveToLibrary: async (a) => { need(); return { item: await PE.saveToLibrary(a) }; },
+    listLibrary: async (a) => window.orc.media.list({ kind: 'image', query: a.query, tag: a.tag, limit: a.limit || 30 }),
+    openFromLibrary: async (a) => { await PE.openFromLibrary(a.id, a.asLayer ? 'place' : 'open'); return summary(); },
     newDocument: (a) => { PE.newDocument({ width: a.width, height: a.height, background: a.background, name: a.name }); return summary(); },
     addLayer: (a) => { need(); const l = PE.ops.addLayer(a.name, { fill: a.fill }); return { id: l.id }; },
     updateLayer: (a) => { need(); const l = PE.ops.updateLayer(a.id, a); if (a.active) PE.ops.setActive(l.id); return summary(); },

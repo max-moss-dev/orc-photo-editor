@@ -1,12 +1,13 @@
 {
   "details" : "Layered photo editor: brushes, selections, crop, shapes, text, adjustments, filters and generative fill.",
   "entry" : "index.html",
-  "icon" : "paintbrush.pointed",
+  "icon" : "paintpalette.fill",
   "id" : "photo-editor",
   "kind" : "runtimeWeb",
   "name" : "Photo Editor",
   "permissions" : [
-    "imageGeneration"
+    "imageGeneration",
+    "media"
   ],
   "projectPath" : "",
   "schemaVersion" : 1,
@@ -303,6 +304,21 @@
       "description" : "Redoes steps.",
       "name" : "redo",
       "parameters" : "{steps?}"
+    },
+    {
+      "description" : "Saves the flattened image to the shared media library (kept when apps are reinstalled, and every app with the media permission can use it). Returns the library item.",
+      "name" : "saveToLibrary",
+      "parameters" : "{name?, tags?: [string], format?: 'png'|'jpeg'|'webp'}"
+    },
+    {
+      "description" : "Lists images in the shared media library, newest first.",
+      "name" : "listLibrary",
+      "parameters" : "{query?, tag?, limit?}"
+    },
+    {
+      "description" : "Opens an image from the shared media library as a new document, or adds it as a layer (asLayer: true).",
+      "name" : "openFromLibrary",
+      "parameters" : "{id, asLayer?: true}"
     },
     {
       "description" : "Exports the image; the user picks where in a Save panel.",

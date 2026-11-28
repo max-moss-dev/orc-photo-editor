@@ -63,11 +63,50 @@
     <//>`;
   }
 
+  const PAGE = 24;
+  const MAX_THUMB_BYTES = 8 * 1048576;
+
+  /// Pick an image from the shared media library. Thumbnails load one at a time, as the content comes as a data URL.
+  function LibraryDialog({ mode }) {
+    const [items, setItems] = useState(null), [total, setTotal] = useState(0), [query, setQuery] = useState(''), [thumbs, setThumbs] = useState({}), [error, setError] = useState('');
+    const load = (offset, q) => window.orc.media.list({ kind: 'image', query: q, limit: PAGE, offset })
+      .then((r) => { setItems((cur) => (offset ? (cur || []).concat(r.items) : r.items)); setTotal(r.total); })
+      .catch((e) => setError(e.message || String(e)));
+    useEffect(() => { const t = setTimeout(() => load(0, query), 200); return () => clearTimeout(t); }, [query]);
+    useEffect(() => {
+      let live = true;
+      (async () => {
+        for (const item of items || []) {
+          if (!live) return;
+          if (thumbs[item.id] !== undefined) continue;
+          let url = null;
+          if (item.bytes <= MAX_THUMB_BYTES) { try { url = (await window.orc.media.get(item.id)).dataURL; } catch (e) { url = null; } }
+          if (live) setThumbs((cur) => ({ ...cur, [item.id]: url }));
+        }
+      })();
+      return () => { live = false; };
+    }, [items]);
+    const pick = (item) => { PE.closeDialog(); PE.run(() => PE.openFromLibrary(item.id, mode)); };
+    return html`<${PE.Dialog} title=${mode === 'place' ? 'Place from Library' : 'Open from Library'} submitLabel="Close" onClose=${PE.closeDialog} onSubmit=${PE.closeDialog}>
+      <input type="search" placeholder="Search by name or tag" value=${query} onInput=${(e) => setQuery(e.currentTarget.value)}/>
+      ${error ? html`<p class="hint">${error}</p>` : null}
+      ${items && !items.length && !error ? html`<p class="hint">No images in the library yet. Use File → Save to Library.</p>` : null}
+      <div class="library-grid">
+        ${(items || []).map((item) => html`<button type="button" class="library-item" title=${item.name} onClick=${() => pick(item)}>
+          ${thumbs[item.id] ? html`<img src=${thumbs[item.id]} alt=${item.name}/>` : html`<span class="library-wait">${thumbs[item.id] === null ? 'No preview' : '…'}</span>`}
+          <span class="library-name">${item.name}</span>
+        </button>`)}
+      </div>
+      ${items && items.length < total ? html`<button type="button" onClick=${() => load(items.length, query)}>Show more (${total - items.length})</button>` : null}
+    <//>`;
+  }
+
   PE.Dialogs = () => {
     PE.useEditor();
     const dlg = PE.dialog;
     if (!dlg) return null;
     if (dlg.type === 'new') return html`<${NewDialog}/>`;
+    if (dlg.type === 'library' && PE.libraryAvailable()) return html`<${LibraryDialog} mode=${dlg.mode}/>`;
     if (!PE.doc) return null;
     if (dlg.type === 'imageSize') return html`<${SizeDialog} canvasMode=${false}/>`;
     if (dlg.type === 'canvasSize') return html`<${SizeDialog} canvasMode=${true}/>`;

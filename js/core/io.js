@@ -92,6 +92,37 @@
     return { name: a.download, bytes: blob.size };
   };
 
+  // Shared media library (window.orc.media, needs the media permission): survives reinstalling this app.
+  PE.libraryAvailable = () => !!(window.orc && window.orc.media);
+  const blobToDataURL = (blob) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error('Could not read the image.'));
+    r.readAsDataURL(blob);
+  });
+
+  PE.saveToLibrary = async (options = {}) => {
+    if (!PE.libraryAvailable()) throw new Error('The media library needs the media permission.');
+    const format = options.format || 'png';
+    const blob = await PE.exportBlob(format, 0.92);
+    const ext = (PE.FORMATS[format] || PE.FORMATS.png)[1];
+    const item = await window.orc.media.put(await blobToDataURL(blob), {
+      name: `${options.name || PE.doc.name}.${ext}`, mime: blob.type, tags: ['photo-editor'].concat(options.tags || []),
+    });
+    PE.notify(`Saved ${item.name} to the media library.`);
+    return item;
+  };
+
+  /// Opens a library image as a document (mode open) or as a layer (mode place).
+  PE.openFromLibrary = async (id, mode = 'open') => {
+    if (!PE.libraryAvailable()) throw new Error('The media library needs the media permission.');
+    const { item, dataURL } = await window.orc.media.get(id);
+    const blob = await fetch(dataURL).then((r) => r.blob());
+    const file = new File([blob], item.name, { type: item.mime });
+    if (mode === 'place' && PE.doc) await PE.placeFiles([file]); else await PE.openFiles([file]);
+    return item;
+  };
+
   // Copy and paste: the selection of the active layer, kept inside the app; images on the system clipboard paste as layers.
   PE.clipboard = null;
   PE.copySelection = () => {
